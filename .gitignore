@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv
+
+# Spark
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Datos procesados (opcional - descomentar si no se quiere versionar)
+# data/processed/
+
+# Variables de entorno y tokens
+.env
+*.key
+*.secret
+*.token
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Parquet temporal
+*.parquet.tmp
+
+
+

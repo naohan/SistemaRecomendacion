@@ -1,0 +1,101 @@
+item_id,score,similarity_sum,method,user_id
+nl1dwa6,5.0,1.0,manhattan,-Lets-Get-Weird-
+dyag1lk,5.0,1.0,manhattan,-Lets-Get-Weird-
+n7ijtb4,5.0,1.0,manhattan,-Lets-Get-Weird-
+Cusco Historic Center,2.6975,2.0,manhattan,-Lets-Get-Weird-
+Machu Picchu,2.64,3.0,manhattan,-Lets-Get-Weird-
+nl1dwa6,5.0,1.0,euclidean,-Lets-Get-Weird-
+dyag1lk,5.0,1.0,euclidean,-Lets-Get-Weird-
+n7ijtb4,5.0,1.0,euclidean,-Lets-Get-Weird-
+Cusco Historic Center,2.6975,2.0,euclidean,-Lets-Get-Weird-
+Machu Picchu,2.64,3.0,euclidean,-Lets-Get-Weird-
+nl1dwa6,5.0,1.0,pearson,-Lets-Get-Weird-
+dyag1lk,5.0,1.0,pearson,-Lets-Get-Weird-
+n7ijtb4,5.0,1.0,pearson,-Lets-Get-Weird-
+Cusco Historic Center,2.6975,2.0,pearson,-Lets-Get-Weird-
+Machu Picchu,2.64,3.0,pearson,-Lets-Get-Weird-
+nl1dwa6,5.0,1.0,cosine,-Lets-Get-Weird-
+dyag1lk,5.0,1.0,cosine,-Lets-Get-Weird-
+n7ijtb4,5.0,1.0,cosine,-Lets-Get-Weird-
+Cusco Historic Center,2.6975,2.0,cosine,-Lets-Get-Weird-
+Machu Picchu,2.64,3.0,cosine,-Lets-Get-Weird-
+nl1dwa6,5.0,1.0,manhattan,-gizmocaca-
+dyag1lk,5.0,1.0,manhattan,-gizmocaca-
+n7ijtb4,5.0,1.0,manhattan,-gizmocaca-
+Cusco Historic Center,2.6975,2.0,manhattan,-gizmocaca-
+Machu Picchu,2.64,3.0,manhattan,-gizmocaca-
+nl1dwa6,5.0,1.0,euclidean,-gizmocaca-
+dyag1lk,5.0,1.0,euclidean,-gizmocaca-
+n7ijtb4,5.0,1.0,euclidean,-gizmocaca-
+Cusco Historic Center,2.6975,2.0,euclidean,-gizmocaca-
+Machu Picchu,2.64,3.0,euclidean,-gizmocaca-
+nl1dwa6,5.0,1.0,pearson,-gizmocaca-
+dyag1lk,5.0,1.0,pearson,-gizmocaca-
+n7ijtb4,5.0,1.0,pearson,-gizmocaca-
+Cusco Historic Center,2.6975,2.0,pearson,-gizmocaca-
+Machu Picchu,2.64,3.0,pearson,-gizmocaca-
+nl1dwa6,5.0,1.0,cosine,-gizmocaca-
+dyag1lk,5.0,1.0,cosine,-gizmocaca-
+n7ijtb4,5.0,1.0,cosine,-gizmocaca-
+Cusco Historic Center,2.6975,2.0,cosine,-gizmocaca-
+Machu Picchu,2.64,3.0,cosine,-gizmocaca-
+nl1dwa6,5.0,1.0,manhattan,-hh
+nkz47dx,5.0,1.0,manhattan,-hh
+dyag1lk,5.0,1.0,manhattan,-hh
+Cusco Historic Center,2.6975,2.0,manhattan,-hh
+Machu Picchu,2.64,3.0,manhattan,-hh
+nl1dwa6,5.0,1.0,euclidean,-hh
+nkz47dx,5.0,1.0,euclidean,-hh
+dyag1lk,5.0,1.0,euclidean,-hh
+Cusco Historic Center,2.6975,2.0,euclidean,-hh
+Machu Picchu,2.64,3.0,euclidean,-hh
+nl1dwa6,5.0,1.0,pearson,-hh
+nkz47dx,5.0,1.0,pearson,-hh
+dyag1lk,5.0,1.0,pearson,-hh
+Cusco Historic Center,2.6975,2.0,pearson,-hh
+Machu Picchu,2.64,3.0,pearson,-hh
+nl1dwa6,5.0,1.0,cosine,-hh
+nkz47dx,5.0,1.0,cosine,-hh
+dyag1lk,5.0,1.0,cosine,-hh
+Cusco Historic Center,2.6975,2.0,cosine,-hh
+Machu Picchu,2.64,3.0,cosine,-hh
+nkz47dx,5.0,1.0,manhattan,007LicenseToGiggle
+nl1dwa6,5.0,1.0,manhattan,007LicenseToGiggle
+dyag1lk,5.0,1.0,manhattan,007LicenseToGiggle
+Cusco Historic Center,2.6975,2.0,manhattan,007LicenseToGiggle
+Machu Picchu,2.64,3.0,manhattan,007LicenseToGiggle
+nkz47dx,5.0,1.0,euclidean,007LicenseToGiggle
+nl1dwa6,5.0,1.0,euclidean,007LicenseToGiggle
+dyag1lk,5.0,1.0,euclidean,007LicenseToGiggle
+Cusco Historic Center,2.6975,2.0,euclidean,007LicenseToGiggle
+Machu Picchu,2.64,3.0,euclidean,007LicenseToGiggle
+nkz47dx,5.0,1.0,pearson,007LicenseToGiggle
+nl1dwa6,5.0,1.0,pearson,007LicenseToGiggle
+dyag1lk,5.0,1.0,pearson,007LicenseToGiggle
+Cusco Historic Center,2.6975,2.0,pearson,007LicenseToGiggle
+Machu Picchu,2.64,3.0,pearson,007LicenseToGiggle
+nkz47dx,5.0,1.0,cosine,007LicenseToGiggle
+nl1dwa6,5.0,1.0,cosine,007LicenseToGiggle
+dyag1lk,5.0,1.0,cosine,007LicenseToGiggle
+Cusco Historic Center,2.6975,2.0,cosine,007LicenseToGiggle
+Machu Picchu,2.64,3.0,cosine,007LicenseToGiggle
+nl1dwa6,5.0,1.0,manhattan,00rvr
+dyag1lk,5.0,1.0,manhattan,00rvr
+g4y8ev2,5.0,1.0,manhattan,00rvr
+Cusco Historic Center,2.6975,2.0,manhattan,00rvr
+Machu Picchu,2.64,3.0,manhattan,00rvr
+nl1dwa6,5.0,1.0,euclidean,00rvr
+dyag1lk,5.0,1.0,euclidean,00rvr
+g4y8ev2,5.0,1.0,euclidean,00rvr
+Cusco Historic Center,2.6975,2.0,euclidean,00rvr
+Machu Picchu,2.64,3.0,euclidean,00rvr
+nl1dwa6,5.0,1.0,pearson,00rvr
+dyag1lk,5.0,1.0,pearson,00rvr
+g4y8ev2,5.0,1.0,pearson,00rvr
+Cusco Historic Center,2.6975,2.0,pearson,00rvr
+Machu Picchu,2.64,3.0,pearson,00rvr
+nl1dwa6,5.0,1.0,cosine,00rvr
+dyag1lk,5.0,1.0,cosine,00rvr
+g4y8ev2,5.0,1.0,cosine,00rvr
+Cusco Historic Center,2.6975,2.0,cosine,00rvr
+Machu Picchu,2.64,3.0,cosine,00rvr

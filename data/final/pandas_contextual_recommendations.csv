@@ -1,0 +1,26 @@
+item_id,item_name,base_score,contextual_score,context_adjustment,context_reasons,context_warnings,user_emotion,method,similarity_sum,user_id,timestamp
+ggm4aee,ggm4aee,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],surprise,pearson,2.0,traveler_john,2025-12-04T17:46:32.416983
+f0z2lw0,f0z2lw0,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],surprise,pearson,2.0,traveler_john,2025-12-04T17:46:32.416997
+ggndb26,ggndb26,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],surprise,pearson,2.0,traveler_john,2025-12-04T17:46:32.417001
+nkp1jiw,nkp1jiw,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],surprise,pearson,2.0,traveler_john,2025-12-04T17:46:32.417003
+nkz47dx,nkz47dx,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],surprise,pearson,2.0,traveler_john,2025-12-04T17:46:32.417005
+ggm4aee,ggm4aee,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],,pearson,2.0,adventure_seeker,2025-12-04T17:46:35.523373
+f0z2lw0,f0z2lw0,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],,pearson,2.0,adventure_seeker,2025-12-04T17:46:35.523383
+ggndb26,ggndb26,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],,pearson,2.0,adventure_seeker,2025-12-04T17:46:35.523385
+nkp1jiw,nkp1jiw,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],,pearson,2.0,adventure_seeker,2025-12-04T17:46:35.523386
+nkz47dx,nkz47dx,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],,pearson,2.0,adventure_seeker,2025-12-04T17:46:35.523395
+ggm4aee,ggm4aee,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,world_explorer,2025-12-04T17:46:38.410997
+f0z2lw0,f0z2lw0,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,world_explorer,2025-12-04T17:46:38.411005
+ggndb26,ggndb26,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,world_explorer,2025-12-04T17:46:38.411006
+nkp1jiw,nkp1jiw,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,world_explorer,2025-12-04T17:46:38.411007
+nkz47dx,nkz47dx,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,world_explorer,2025-12-04T17:46:38.411009
+ggm4aee,ggm4aee,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,culture_lover,2025-12-04T17:46:41.655834
+ggndb26,ggndb26,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,culture_lover,2025-12-04T17:46:41.655841
+f0z2lw0,f0z2lw0,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,culture_lover,2025-12-04T17:46:41.655843
+nkz47dx,nkz47dx,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,culture_lover,2025-12-04T17:46:41.655844
+nkp1jiw,nkp1jiw,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,culture_lover,2025-12-04T17:46:41.655851
+ggm4aee,ggm4aee,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,history_buff,2025-12-04T17:46:44.669065
+ggndb26,ggndb26,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,history_buff,2025-12-04T17:46:44.669071
+f0z2lw0,f0z2lw0,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,history_buff,2025-12-04T17:46:44.669072
+nkz47dx,nkz47dx,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,history_buff,2025-12-04T17:46:44.669073
+nkp1jiw,nkp1jiw,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,history_buff,2025-12-04T17:46:44.669074
