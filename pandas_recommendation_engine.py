@@ -39,6 +39,7 @@ class CollaborativeFilteringPandas:
         self.user_ids = None
         self.item_ids = None
         self.matrix_df = None
+        self._ratings_cache = None
     
     def build_matrix(self, df: pd.DataFrame, 
                     user_col: str = "user_id",
@@ -88,12 +89,19 @@ class CollaborativeFilteringPandas:
         print(f"  ✓ Matriz construida: {len(self.user_ids)} usuarios, {len(self.item_ids)} items")
         
         self.matrix_df = df_matrix
+        self._ratings_cache = {
+            user_id: dict(zip(group[item_col], group["rating"].astype(float)))
+            for user_id, group in df_matrix.groupby(user_col)
+        }
         return df_matrix
     
     def _get_user_ratings(self, user_id: str, 
                          user_col: str = "user_id",
                          item_col: str = "item_id") -> Dict[str, float]:
         """Obtiene ratings de un usuario específico."""
+        if self._ratings_cache is not None:
+            return self._ratings_cache.get(user_id, {})
+        
         if self.matrix_df is None:
             return {}
         
@@ -130,7 +138,8 @@ class CollaborativeFilteringPandas:
         
         ratings_A, ratings_B = self._get_common_items(userA_ratings, userB_ratings)
         
-        if len(ratings_A) < 2:
+        min_common = 1 if method == "cosine" else 2
+        if len(ratings_A) < min_common:
             return 0.0
         
         if method == "manhattan":
@@ -315,32 +324,6 @@ class CollaborativeFilteringPandas:
             item_counts = item_counts.sort_values('popularity_score', ascending=False)
         else:
             item_counts = pd.DataFrame(columns=[item_col, 'rating', 'interaction_count', 'popularity_score'])
-        
-        # Si no hay suficientes, usar todos los items disponibles
-        all_items = set(self.item_ids) - exclude_items
-        if len(item_counts) < top_n:
-            for item_id in all_items:
-                if item_id not in item_counts[item_col].values:
-                    new_row = pd.DataFrame([{
-                        item_col: item_id,
-                        'rating': 3.5,  # Rating ligeramente positivo para items nuevos
-                        'interaction_count': 1,
-                        'popularity_score': 1.0
-                    }])
-                    item_counts = pd.concat([item_counts, new_row], ignore_index=True)
-        
-        # Si aún no hay suficientes, crear items genéricos
-        if len(item_counts) < top_n:
-            for i in range(top_n - len(item_counts)):
-                item_counts = pd.concat([
-                    item_counts,
-                    pd.DataFrame([{
-                        item_col: f'item_recommend_{i+1}',
-                        'rating': 3.5,
-                        'interaction_count': 1,
-                        'popularity_score': 0.5
-                    }])
-                ], ignore_index=True)
         
         recommendations = []
         for _, row in item_counts.head(top_n).iterrows():

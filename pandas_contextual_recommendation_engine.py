@@ -34,6 +34,7 @@ from modules.context.context_analyzer import (
     get_contextual_recommendations
 )
 from pandas_recommendation_engine import CollaborativeFilteringPandas
+from modules.places.place_catalog import interactions_from_comments, place_metadata
 
 
 class ContextualRecommendationEngine:
@@ -118,10 +119,17 @@ class ContextualRecommendationEngine:
                 item_row = items_info[items_info.get('event_id', items_info.columns[0]) == item_id]
                 if not item_row.empty:
                     item_info = item_row.iloc[0].to_dict()
+                    tags = item_info.get('tags')
+                    if isinstance(tags, str):
+                        item_info['tags'] = [tag.strip() for tag in tags.split(',') if tag.strip()]
             
-            # Agregar score base
+            item_info['id'] = item_id
+            if not isinstance(item_info.get('name'), str) or not item_info.get('name'):
+                item_info['name'] = str(item_id)
+            
             item_info['score'] = rec.get('score', 0.0)
             item_info['similarity_sum'] = rec.get('similarity_sum', 0.0)
+            item_info['method'] = rec.get('method', method)
             
             items_for_context.append(item_info)
         
@@ -145,7 +153,7 @@ class ContextualRecommendationEngine:
                     'context_reasons': item.get('context_analysis', {}).get('reasons', []),
                     'context_warnings': item.get('context_analysis', {}).get('warnings', []),
                     'user_emotion': user_emotion,
-                    'method': method,
+                    'method': item.get('method', method),
                     'similarity_sum': item.get('similarity_sum', 0.0)
                 })
         
@@ -238,38 +246,46 @@ def main():
     print("=" * 80)
     
     users_events_path = "data/processed/pandas_users_events.csv"
-    events_path = "data/processed/pandas_events.csv"
+    comments_path = "data/processed/pandas_comments.csv"
     
-    if not os.path.exists(users_events_path):
-        print(f"[ERROR] No se encontró {users_events_path}")
+    if not os.path.exists(comments_path) and not os.path.exists(users_events_path):
+        print(f"[ERROR] No se encontró {comments_path}")
         print("Ejecutar primero: python pandas_users_events_pipeline.py")
         return
     
-    print(f"\n[1/2] Cargando usuarios/eventos desde {users_events_path}...")
-    df_users_events = pd.read_csv(users_events_path)
-    print(f"  ✓ {len(df_users_events)} registros cargados")
+    source_path = comments_path if os.path.exists(comments_path) else users_events_path
+    print(f"\n[1/2] Cargando comentarios reales desde {source_path}...")
+    df_source = pd.read_csv(source_path)
+    print(f"  ✓ {len(df_source)} registros cargados")
     
-    df_events = None
-    if os.path.exists(events_path):
-        print(f"\n[2/2] Cargando eventos desde {events_path}...")
-        df_events = pd.read_csv(events_path)
-        print(f"  ✓ {len(df_events)} eventos cargados")
+    print("\n[2/2] Resolviendo lugares mencionados en el texto...")
+    df_interactions = interactions_from_comments(df_source)
+    if df_interactions.empty:
+        print("[ERROR] Ningún comentario real menciona un lugar del catálogo de Cusco")
+        return
+    
+    interactions_path = "data/processed/pandas_real_place_interactions.csv"
+    os.makedirs(os.path.dirname(interactions_path), exist_ok=True)
+    df_interactions.to_csv(interactions_path, index=False, encoding="utf-8")
+    print(f"  ✓ {len(df_interactions)} interacciones usuario-lugar")
+    print(f"  ✓ {df_interactions['user_id'].nunique()} usuarios, {df_interactions['item_id'].nunique()} lugares")
+    print(f"  ✓ Guardado en {interactions_path}")
+    
+    metadata = place_metadata()
+    items_info = pd.DataFrame([
+        {
+            "event_id": name,
+            "name": name,
+            "tags": metadata[name]["tags"],
+            "type": metadata[name]["type"],
+        }
+        for name in sorted(df_interactions["item_id"].unique())
+        if name in metadata
+    ])
     
     # Preparar datos
     print("\nPreparando datos para recomendación...")
-    df_prepared = df_users_events.copy()
-    
-    # Crear rating si no existe
-    if 'rating' not in df_prepared.columns or df_prepared['rating'].isna().all():
-        if 'score' in df_prepared.columns:
-            df_prepared['rating'] = (df_prepared['score'] / df_prepared['score'].max()) * 5.0
-        elif 'sentiment_score' in df_prepared.columns:
-            df_prepared['rating'] = ((df_prepared['sentiment_score'] + 1) / 2) * 5.0
-        else:
-            df_prepared['rating'] = 3.0
-    
-    df_prepared = df_prepared.dropna(subset=['user_id', 'item_id', 'rating'])
-    
+    df_prepared = df_interactions.dropna(subset=["user_id", "item_id", "rating"]).copy()
     print(f"  ✓ {len(df_prepared)} interacciones preparadas")
     
     # Construir matriz
@@ -280,12 +296,16 @@ def main():
     engine = ContextualRecommendationEngine()
     engine.cf_engine.build_matrix(df_prepared, user_col="user_id", item_col="item_id", rating_col="rating")
     
-    # Obtener usuarios únicos para recomendar
-    unique_users = df_prepared['user_id'].unique()[:5]  # Primeros 5 usuarios
+    n_places = df_prepared["item_id"].nunique()
+    places_per_user = df_prepared.groupby("user_id")["item_id"].nunique().sort_values(ascending=False)
+    # Con historial, pero con algún lugar todavía sin mencionar.
+    eligible = places_per_user[(places_per_user >= 2) & (places_per_user < n_places)]
+    unique_users = eligible.head(12).index.tolist()
     
     print("\n" + "=" * 80)
     print("GENERANDO RECOMENDACIONES CONTEXTUALES")
     print("=" * 80)
+    print("  Método: cosine (basta un lugar en común; Pearson exigía dos)")
     
     all_recommendations = []
     
@@ -295,7 +315,9 @@ def main():
         print("=" * 80)
         
         # Cargar textos del usuario para análisis emocional
-        user_texts = load_user_texts_for_emotion_analysis(df_users_events, user_id)
+        user_texts = df_interactions.loc[
+            df_interactions["user_id"] == user_id, "text"
+        ].dropna().astype(str).drop_duplicates().tolist()
         
         if user_texts:
             print(f"\n[1/3] Analizando emociones del usuario ({len(user_texts)} textos)...")
@@ -313,8 +335,8 @@ def main():
             user_id=user_id,
             user_texts=user_texts if user_texts else None,
             user_location=user_location,
-            items_info=df_events,
-            method="pearson",
+            items_info=items_info,
+            method="cosine",
             top_n=5
         )
         
@@ -337,6 +359,10 @@ def main():
         for rec in recommendations:
             rec['user_id'] = user_id
             rec['timestamp'] = datetime.now().isoformat()
+            reasons = rec.get('context_reasons') or []
+            warnings = rec.get('context_warnings') or []
+            rec['context_reasons'] = '; '.join(reasons) if isinstance(reasons, list) else reasons
+            rec['context_warnings'] = '; '.join(warnings) if isinstance(warnings, list) else warnings
             all_recommendations.append(rec)
     
     # Guardar todas las recomendaciones

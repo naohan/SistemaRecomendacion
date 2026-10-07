@@ -1,26 +1,40 @@
 item_id,item_name,base_score,contextual_score,context_adjustment,context_reasons,context_warnings,user_emotion,method,similarity_sum,user_id,timestamp
-ggm4aee,ggm4aee,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],surprise,pearson,2.0,traveler_john,2025-12-04T17:46:32.416983
-f0z2lw0,f0z2lw0,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],surprise,pearson,2.0,traveler_john,2025-12-04T17:46:32.416997
-ggndb26,ggndb26,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],surprise,pearson,2.0,traveler_john,2025-12-04T17:46:32.417001
-nkp1jiw,nkp1jiw,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],surprise,pearson,2.0,traveler_john,2025-12-04T17:46:32.417003
-nkz47dx,nkz47dx,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],surprise,pearson,2.0,traveler_john,2025-12-04T17:46:32.417005
-ggm4aee,ggm4aee,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],,pearson,2.0,adventure_seeker,2025-12-04T17:46:35.523373
-f0z2lw0,f0z2lw0,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],,pearson,2.0,adventure_seeker,2025-12-04T17:46:35.523383
-ggndb26,ggndb26,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],,pearson,2.0,adventure_seeker,2025-12-04T17:46:35.523385
-nkp1jiw,nkp1jiw,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],,pearson,2.0,adventure_seeker,2025-12-04T17:46:35.523386
-nkz47dx,nkz47dx,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],,pearson,2.0,adventure_seeker,2025-12-04T17:46:35.523395
-ggm4aee,ggm4aee,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,world_explorer,2025-12-04T17:46:38.410997
-f0z2lw0,f0z2lw0,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,world_explorer,2025-12-04T17:46:38.411005
-ggndb26,ggndb26,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,world_explorer,2025-12-04T17:46:38.411006
-nkp1jiw,nkp1jiw,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,world_explorer,2025-12-04T17:46:38.411007
-nkz47dx,nkz47dx,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,world_explorer,2025-12-04T17:46:38.411009
-ggm4aee,ggm4aee,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,culture_lover,2025-12-04T17:46:41.655834
-ggndb26,ggndb26,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,culture_lover,2025-12-04T17:46:41.655841
-f0z2lw0,f0z2lw0,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,culture_lover,2025-12-04T17:46:41.655843
-nkz47dx,nkz47dx,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,culture_lover,2025-12-04T17:46:41.655844
-nkp1jiw,nkp1jiw,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,culture_lover,2025-12-04T17:46:41.655851
-ggm4aee,ggm4aee,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,history_buff,2025-12-04T17:46:44.669065
-ggndb26,ggndb26,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,history_buff,2025-12-04T17:46:44.669071
-f0z2lw0,f0z2lw0,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,history_buff,2025-12-04T17:46:44.669072
-nkz47dx,nkz47dx,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,history_buff,2025-12-04T17:46:44.669073
-nkp1jiw,nkp1jiw,5.0,4.5,-0.5,[],['Rating bajo - verificar reseñas recientes'],happiness,pearson,2.0,history_buff,2025-12-04T17:46:44.669074
+Camino Inca,Camino Inca,2.493977794389863,2.993977794389863,0.5,Alineado con estado emocional (happiness),,happiness,cosine,75.84125806647228,ZuBad603,2026-10-07T12:34:23.574598
+Maras,Maras,1.9455851270685003,2.4455851270685,0.5,Alineado con estado emocional (happiness),,happiness,cosine,26.327734105796875,ZuBad603,2026-10-07T12:34:23.574598
+Camino Inca,Camino Inca,2.4921990044504834,2.4921990044504834,0.0,,,surprise,cosine,76.64859501779563,lalalibraaa,2026-10-07T12:34:23.585229
+Montaña de Colores,Montaña de Colores,2.4042879729383606,2.4042879729383606,0.0,,,surprise,cosine,49.735505533980195,lalalibraaa,2026-10-07T12:34:23.585229
+Montaña de Colores,Montaña de Colores,2.3872464176882873,2.8872464176882873,0.5,Alineado con estado emocional (happiness),,happiness,cosine,48.75836634571982,sregtbaenen,2026-10-07T12:34:23.595230
+Sacsayhuamán,Sacsayhuamán,2.0209858668991205,2.5209858668991205,0.5,Alineado con estado emocional (happiness),,happiness,cosine,10.91770605698408,sregtbaenen,2026-10-07T12:34:23.595230
+Aguas Calientes,Aguas Calientes,2.3514449625231597,2.3514449625231597,0.0,,,happiness,cosine,82.67107349748264,sregtbaenen,2026-10-07T12:34:23.595230
+Pisac,Pisac,2.0668093597120563,2.0668093597120563,0.0,,,stress,cosine,40.652635708555614,SlowAndSteady101,2026-10-07T12:34:23.603233
+Camino Inca,Camino Inca,2.4904610964181724,1.4904610964181724,-1.0,No recomendado para estado emocional (stress),,stress,cosine,76.41153370642184,SlowAndSteady101,2026-10-07T12:34:23.603233
+Sacsayhuamán,Sacsayhuamán,2.021861828670949,1.021861828670949,-1.0,No recomendado para estado emocional (stress),,stress,cosine,10.905535250907526,SlowAndSteady101,2026-10-07T12:34:23.603233
+Camino Inca,Camino Inca,2.492413356787264,2.492413356787264,0.0,,,,cosine,76.67301479548857,Path_Suitable,2026-10-07T12:34:23.610781
+Montaña de Colores,Montaña de Colores,2.403837779191623,2.403837779191623,0.0,,,,cosine,49.74327849947998,Path_Suitable,2026-10-07T12:34:23.610781
+Sacsayhuamán,Sacsayhuamán,2.0216474498821917,2.0216474498821917,0.0,,,,cosine,10.93013780248274,Path_Suitable,2026-10-07T12:34:23.610781
+Camino Inca,Camino Inca,2.4916488797637206,1.4916488797637206,-1.0,No recomendado para estado emocional (tiredness),,tiredness,cosine,76.61446437445794,bluehondacivic2003,2026-10-07T12:34:23.617290
+Montaña de Colores,Montaña de Colores,2.4042172657804946,1.4042172657804946,-1.0,No recomendado para estado emocional (tiredness),,tiredness,cosine,49.69038899453329,bluehondacivic2003,2026-10-07T12:34:23.617290
+Sacsayhuamán,Sacsayhuamán,2.021707490312539,1.0217074903125392,-1.0,No recomendado para estado emocional (tiredness),,tiredness,cosine,10.919147559629762,bluehondacivic2003,2026-10-07T12:34:23.617290
+Aguas Calientes,Aguas Calientes,2.384225262085607,2.884225262085607,0.5,Alineado con estado emocional (tiredness),,tiredness,cosine,82.65900449666279,TaxShelter,2026-10-07T12:34:23.628003
+Ollantaytambo,Ollantaytambo,2.1637453999314213,2.1637453999314213,0.0,,,tiredness,cosine,71.50556861715123,TaxShelter,2026-10-07T12:34:23.628003
+Maras,Maras,1.9539154432264485,1.9539154432264485,0.0,,,tiredness,cosine,25.861398914359718,TaxShelter,2026-10-07T12:34:23.628003
+Aguas Calientes,Aguas Calientes,2.363933158360931,2.863933158360931,0.5,Alineado con estado emocional (stress),,stress,cosine,80.62492942380564,This-Cicada-9266,2026-10-07T12:34:23.635004
+Moray,Moray,2.3123007172256957,2.3123007172256957,0.0,,,stress,cosine,29.77748690669325,This-Cicada-9266,2026-10-07T12:34:23.635004
+Camino Inca,Camino Inca,2.482412257501621,1.482412257501621,-1.0,No recomendado para estado emocional (stress),,stress,cosine,73.58377235442046,This-Cicada-9266,2026-10-07T12:34:23.635004
+Sacsayhuamán,Sacsayhuamán,2.021095352987547,1.021095352987547,-1.0,No recomendado para estado emocional (stress),,stress,cosine,10.903171397400113,This-Cicada-9266,2026-10-07T12:34:23.635004
+Camino Inca,Camino Inca,2.4844561420177937,2.9844561420177937,0.5,Alineado con estado emocional (happiness),,happiness,cosine,72.68174751384312,RiversongSeeker,2026-10-07T12:34:23.646296
+Montaña de Colores,Montaña de Colores,2.388184839418699,2.888184839418699,0.5,Alineado con estado emocional (happiness),,happiness,cosine,48.002259444274166,RiversongSeeker,2026-10-07T12:34:23.646296
+Sacsayhuamán,Sacsayhuamán,2.021207284696442,2.521207284696442,0.5,Alineado con estado emocional (happiness),,happiness,cosine,10.657391721242869,RiversongSeeker,2026-10-07T12:34:23.646296
+Aguas Calientes,Aguas Calientes,2.338576662940172,2.338576662940172,0.0,,,happiness,cosine,78.2120372683569,RiversongSeeker,2026-10-07T12:34:23.646296
+Camino Inca,Camino Inca,2.482872475539937,2.482872475539937,0.0,,,,cosine,73.63963933647861,zeezee85,2026-10-07T12:34:23.654296
+Montaña de Colores,Montaña de Colores,2.389083683558115,2.389083683558115,0.0,,,,cosine,48.63627569680049,zeezee85,2026-10-07T12:34:23.654296
+Aguas Calientes,Aguas Calientes,2.3393679690192335,2.3393679690192335,0.0,,,,cosine,79.62845461966961,zeezee85,2026-10-07T12:34:23.654296
+Sacsayhuamán,Sacsayhuamán,2.0208420160732787,2.0208420160732787,0.0,,,,cosine,10.895558326883018,zeezee85,2026-10-07T12:34:23.654296
+Machu Picchu,Machu Picchu,2.4906906475430075,2.9906906475430075,0.5,Alineado con estado emocional (happiness),,happiness,cosine,219.65256419751478,N-by-NW,2026-10-07T12:34:23.662822
+Montaña de Colores,Montaña de Colores,2.403770400899115,2.903770400899115,0.5,Alineado con estado emocional (happiness),,happiness,cosine,47.29282117139108,N-by-NW,2026-10-07T12:34:23.662822
+Sacsayhuamán,Sacsayhuamán,2.0202248592624477,2.5202248592624477,0.5,Alineado con estado emocional (happiness),,happiness,cosine,10.791841962476159,N-by-NW,2026-10-07T12:34:23.662822
+Maras,Maras,1.9464210471827215,2.4464210471827217,0.5,Alineado con estado emocional (happiness),,happiness,cosine,26.642325535118193,N-by-NW,2026-10-07T12:34:23.662822
+Camino Inca,Camino Inca,2.4937648725625854,2.9937648725625854,0.5,Alineado con estado emocional (happiness),,happiness,cosine,76.1542494232121,arcoiris420,2026-10-07T12:34:23.673335
+Montaña de Colores,Montaña de Colores,2.402010912807379,2.902010912807379,0.5,Alineado con estado emocional (happiness),,happiness,cosine,49.18001882993463,arcoiris420,2026-10-07T12:34:23.673335
+Sacsayhuamán,Sacsayhuamán,2.0212123659848595,2.5212123659848595,0.5,Alineado con estado emocional (happiness),,happiness,cosine,10.812228460167404,arcoiris420,2026-10-07T12:34:23.673335
+Maras,Maras,1.9475704256139086,2.4475704256139084,0.5,Alineado con estado emocional (happiness),,happiness,cosine,26.570783620520743,arcoiris420,2026-10-07T12:34:23.673335

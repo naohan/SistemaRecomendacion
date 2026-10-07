@@ -5,6 +5,20 @@ Dashboard interactivo organizado en 6 bloques para exposición.
 """
 
 import streamlit as st
+
+# PyArrow no carga en este Windows: el Control de aplicaciones bloquea su DLL.
+# Sin este reemplazo, st.dataframe tumba el dashboard al primer cuadro.
+try:
+    import pyarrow  # noqa: F401
+except Exception:
+    def _show_table(data, hide_index=False, **kwargs):
+        if hasattr(data, "to_html"):
+            st.markdown(data.to_html(index=not hide_index, escape=True), unsafe_allow_html=True)
+        else:
+            st.text(str(data))
+
+    st.dataframe = _show_table
+
 import pandas as pd
 import numpy as np
 import plotly.express as px
@@ -24,37 +38,116 @@ st.set_page_config(
 # Agregar módulos al path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
+# El markdown de Streamlit trata el HTML indentado o con líneas en blanco como código.
+_st_markdown = st.markdown
+
+
+def _markdown(body, *args, **kwargs):
+    if kwargs.get("unsafe_allow_html") and isinstance(body, str):
+        body = "\n".join(line.lstrip() for line in body.splitlines() if line.strip())
+    return _st_markdown(body, *args, **kwargs)
+
+
+st.markdown = _markdown
+
+st.markdown(
+    """
+    <style>
+    .stApp { background: #f4f6fb; }
+    [data-testid="stSidebar"] { background: #f7f8fc; border-right: 1px solid #e6e9f2; }
+    [data-testid="stSidebar"] .stRadio label { font-weight: 600; }
+    [data-testid="stToolbar"], [data-testid="stDecoration"], #MainMenu, footer,
+    [data-testid="stHeadingActionElements"], [data-testid="stHeadingAnchor"],
+    .modebar { display: none !important; }
+    .hero {
+        position: relative; border-radius: 18px; overflow: hidden; min-height: 210px;
+        background: #1d3557 center/cover no-repeat;
+        color: white; padding: 28px 32px 24px; margin-bottom: 16px;
+    }
+    .hero h1 { margin: 0 0 4px; font-size: 34px; line-height: 1.1; }
+    .hero h2 { margin: 0 0 8px; font-size: 22px; font-weight: 600; }
+    .hero p { margin: 0; max-width: 640px; font-size: 15px; opacity: 0.95; }
+    .pills { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .pill { background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.28);
+            border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+    .quote { background: rgba(16,24,40,0.45); border-radius: 14px; padding: 14px 16px; max-width: 280px; }
+    .metric-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 8px 0 16px; }
+    .metric { background: white; border-radius: 16px; padding: 14px 16px; border: 1px solid #e7ebf3; }
+    .metric b { display: block; font-size: 28px; line-height: 1.1; }
+    .metric span { color: #667085; font-size: 13px; }
+    .panel { background: white; border: 1px solid #e7ebf3; border-radius: 16px; padding: 16px; height: 100%; }
+    .panel h3 { margin: 0 0 8px; font-size: 18px; }
+    .temp { font-size: 42px; font-weight: 700; margin: 0; }
+    .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .place { border: 1px solid #e7ebf3; border-radius: 16px; overflow: hidden; background: white; }
+    .place .body { padding: 12px; }
+    .place h4 { margin: 0 0 6px; font-size: 16px; }
+    .tag { display: inline-block; background: #eef2ff; color: #3b4cca; border-radius: 999px;
+           padding: 2px 8px; font-size: 12px; margin-right: 4px; }
+    .score { font-weight: 700; margin: 8px 0 4px; }
+    .page-hero { background: white; border: 1px solid #e7ebf3; border-radius: 18px; padding: 22px 24px; margin-bottom: 16px; }
+    .page-hero h1 { margin: 0 0 6px; font-size: 28px; color: #1d2939; }
+    .page-hero p { margin: 0; color: #667085; }
+    .metric-row.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .metric-row.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .metric-row.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .stMarkdown table { width: 100%; border-collapse: collapse; background: white; }
+    .stMarkdown th, .stMarkdown td { border-bottom: 1px solid #e7ebf3; padding: 6px 8px; text-align: left; font-size: 13px; vertical-align: top; }
+    .footer-note { text-align: center; color: #667085; padding: 4px 0 18px; }
+    @media (max-width: 1100px) {
+        .metric-row, .metric-row.cols-2, .metric-row.cols-3, .metric-row.cols-4, .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 # Importar módulos
 try:
-    from modules.emotions.emotion_analyzer import analyze_emotions, get_emotion_recommendation_rules
-    from modules.context.context_analyzer import get_weather_context
+    from modules.emotions.emotion_analyzer import analyze_emotions
     from pandas_recommendation_engine import CollaborativeFilteringPandas
 except ImportError as e:
     st.error(f"Error importando módulos: {e}")
     st.stop()
 
-# Título principal
-st.title("🏔️ Sistema de Recomendación Turística")
-st.markdown("### Cusco - Machu Picchu")
-st.markdown("---")
+PAGES = {
+    "inicio": "Vista Inicio",
+    "recomendaciones": "Recomendación por Usuario",
+    "emociones": "Análisis de Emociones",
+    "estadisticas": "Estadísticas Generales",
+    "datos": "Exploración de Datos",
+    "metodologia": "Metodología",
+}
 
-# Sidebar para navegación
-st.sidebar.title("📊 Navegación")
+if st.session_state.get("nav_page") == "clima":
+    st.session_state.nav_page = "inicio"
+
+st.sidebar.markdown("**Sistema de Recomendación Turística**")
+st.sidebar.caption("Cusco - Machu Picchu")
 page = st.sidebar.radio(
-    "Seleccionar vista:",
-    [
-        "1️⃣ Vista Inicio",
-        "2️⃣ Recomendación por Usuario",
-        "3️⃣ Análisis de Emociones",
-        "4️⃣ Contexto Meteorológico",
-        "5️⃣ Estadísticas Generales",
-        "6️⃣ Exploración de Datos"
-    ]
+    "Navegación",
+    list(PAGES.keys()),
+    format_func=lambda key: PAGES[key],
+    label_visibility="collapsed",
+    key="nav_page",
 )
 
 # Cargar datos
+def _data_version() -> float:
+    """Cambia cuando se regeneran los CSV, para no mostrar recomendaciones viejas."""
+    paths = [
+        "data/final/pandas_contextual_recommendations.csv",
+        "data/processed/pandas_users_events.csv",
+        "data/processed/pandas_comments.csv",
+        "data/processed/pandas_events.csv",
+        "data/final/pandas_recommendation_output.csv",
+    ]
+    mtimes = [os.path.getmtime(path) for path in paths if os.path.exists(path)]
+    return max(mtimes) if mtimes else 0.0
+
+
 @st.cache_data
-def load_data():
+def load_data(_version: float):
     """Carga los datasets necesarios."""
     data = {}
     
@@ -72,844 +165,564 @@ def load_data():
     else:
         data['recommendations'] = pd.DataFrame()
     
-    # Cargar usuarios/eventos
     users_events_path = "data/processed/pandas_users_events.csv"
     if os.path.exists(users_events_path):
-        data['users_events'] = pd.read_csv(users_events_path)
+        users_events = pd.read_csv(users_events_path)
+        if "source" in users_events.columns:
+            source = users_events["source"].astype(str).str.lower()
+            users_events = users_events[source.isin(["reddit", "twitter"])]
+        data["users_events"] = users_events
     else:
-        data['users_events'] = pd.DataFrame()
-    
-    # Cargar eventos
+        data["users_events"] = pd.DataFrame()
+
     events_path = "data/processed/pandas_events.csv"
     if os.path.exists(events_path):
-        data['events'] = pd.read_csv(events_path)
+        events = pd.read_csv(events_path)
+        if "event_id" in events.columns:
+            events = events[~events["event_id"].astype(str).str.startswith("sim_")]
+        if "source" in events.columns:
+            events = events[~events["source"].astype(str).str.lower().isin(["meetup", "eventbrite"])]
+        data["events"] = events
     else:
-        data['events'] = pd.DataFrame()
+        data["events"] = pd.DataFrame()
+
+    interactions_path = "data/processed/pandas_real_place_interactions.csv"
+    if os.path.exists(interactions_path):
+        data["interactions"] = pd.read_csv(interactions_path)
+    else:
+        data["interactions"] = pd.DataFrame()
     
     return data
 
-data = load_data()
+
+@st.cache_data
+def emotion_counts(version: float):
+    """Cuenta emociones en los comentarios reales ya filtrados."""
+    counts = {"happiness": 0, "surprise": 0, "tiredness": 0, "disappointment": 0, "stress": 0, "none": 0}
+    frame = data["users_events"]
+    if frame.empty or "text" not in frame.columns:
+        return counts
+    for text in frame["text"].dropna().astype(str):
+        emotion = analyze_emotions(text).get("dominant_emotion") or "none"
+        counts[emotion] = counts.get(emotion, 0) + 1
+    return counts
+
+
+def go_to_recommendations():
+    st.session_state.nav_page = "recomendaciones"
+
+
+EMOTION_LABELS = {
+    "happiness": "Felicidad",
+    "surprise": "Sorpresa",
+    "tiredness": "Cansancio",
+    "disappointment": "Decepción",
+    "stress": "Estrés",
+    "none": "Sin emoción clara",
+}
+
+TAG_LABELS = {
+    "historical": "Historia",
+    "cultural": "Cultura",
+    "hiking": "Aventura",
+    "trekking": "Trekking",
+    "outdoor": "Naturaleza",
+    "panoramic_views": "Paisajes",
+    "adventure": "Aventura",
+    "museums": "Cultura",
+    "short_walks": "Paseo",
+    "relaxation": "Calma",
+}
+
+
+def page_banner(title, subtitle):
+    import html
+    st.markdown(
+        f'<div class="page-hero"><h1>{html.escape(title)}</h1><p>{html.escape(subtitle)}</p></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def metric_cards(items, columns=4):
+    import html
+    cells = []
+    for value, label, hint in items:
+        cells.append(
+            f'<div class="metric"><b>{html.escape(str(value))}</b>'
+            f'<span>{html.escape(label)}<br>{html.escape(hint)}</span></div>'
+        )
+    st.markdown(
+        f'<div class="metric-row cols-{columns}">{"".join(cells)}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _cell_text(value):
+    if isinstance(value, list):
+        return "; ".join(str(part) for part in value if part)
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return ""
+    return str(value).strip()
+
+
+data = load_data(_data_version())
 
 # ============================================================================
 # 1️⃣ VISTA INICIO – RESUMEN GENERAL DEL SISTEMA
 # ============================================================================
-if page == "1️⃣ Vista Inicio":
-    st.header("🏠 Vista Inicio – Resumen General del Sistema")
-    st.markdown("---")
-    
-    # Métricas principales
-    col1, col2, col3, col4 = st.columns(4)
-    
-    with col1:
-        total_comments = len(data['users_events']) if not data['users_events'].empty else 0
-        st.metric("📝 Comentarios Procesados", f"{total_comments:,}")
-    
-    with col2:
-        total_users = data['users_events']['user_id'].nunique() if not data['users_events'].empty else 0
-        st.metric("👥 Usuarios Detectados", f"{total_users:,}")
-    
-    with col3:
-        total_places = data['recommendations']['item_id'].nunique() if not data['recommendations'].empty else 0
-        st.metric("📍 Lugares Recomendados", f"{total_places:,}")
-    
-    with col4:
-        total_recs = len(data['contextual_recommendations']) if not data['contextual_recommendations'].empty else len(data['recommendations'])
-        st.metric("🎯 Recomendaciones Generadas", f"{total_recs:,}")
-    
-    st.markdown("---")
-    
-    # Descripción del sistema
-    st.subheader("📋 ¿Qué es este sistema?")
-    st.markdown("""
-    Este sistema combina **datos reales con Inteligencia Artificial** para recomendar actividades turísticas 
-    personalizadas en la región **Cusco – Machu Picchu**.
-    
-    El sistema **aprende del estilo del turista** y del **clima actual** para generar recomendaciones 
-    contextualizadas y adaptadas a cada situación.
-    """)
-    
-    # Qué datos usa
-    st.subheader("📊 ¿Qué datos usa el sistema?")
-    col1, col2, col3 = st.columns(3)
-    
-    with col1:
-        st.markdown("""
-        **💬 Comentarios**
-        - TripAdvisor
-        - Reddit
-        - Twitter
-        - Opiniones de turistas
-        """)
-    
-    with col2:
-        st.markdown("""
-        **🌤️ Clima**
-        - OpenWeather API
-        - Condiciones actuales
-        - Pronósticos
-        """)
-    
-    with col3:
-        st.markdown("""
-        **😊 Emociones**
-        - Análisis de textos
-        - 5 emociones detectadas
-        - Estado del turista
-        """)
-    
-    # Qué técnicas aplica
-    st.subheader("🔬 ¿Qué técnicas aplica?")
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.markdown("""
-        **🤝 Collaborative Filtering**
-        - Encuentra usuarios similares
-        - 4 métodos: Manhattan, Euclidean, Pearson, Cosine
-        - Basado en preferencias compartidas
-        """)
-    
-    with col2:
-        st.markdown("""
-        **🧠 Análisis de Emociones**
-        - Detecta 5 emociones en textos
-        - Ajusta recomendaciones según estado emocional
-        - Reglas inteligentes por emoción
-        """)
-    
-    st.markdown("""
-    **🌍 Contexto Inteligente**
-    - Considera clima actual
-    - Verifica accesibilidad
-    - Integra información de Wikipedia
-    """)
-    
-    # Flujo del sistema
-    st.subheader("🔄 Flujo del Sistema")
-    st.markdown("""
-    1. **Recolección**: Obtiene comentarios, clima y eventos
-    2. **Análisis**: Detecta emociones y procesa datos
-    3. **Similitud**: Encuentra usuarios similares (CF)
-    4. **Contexto**: Ajusta según clima y accesibilidad
-    5. **Recomendación**: Genera lista personalizada
-    """)
-    
-    # Vista previa de datos
-    if not data['contextual_recommendations'].empty:
-        st.subheader("👀 Vista Previa de Recomendaciones")
-        preview = data['contextual_recommendations'].head(5)[['user_id', 'item_name', 'base_score', 'contextual_score', 'user_emotion']].copy()
-        st.dataframe(preview, use_container_width=True, hide_index=True)
+if page == "inicio":
+    import html
+    from modules.places.place_catalog import place_metadata
+
+    comments = data["users_events"]
+    recs = data["contextual_recommendations"]
+    total_comments = len(comments) if not comments.empty else 0
+    total_users = comments["user_id"].nunique() if not comments.empty and "user_id" in comments.columns else 0
+    total_places = recs["item_name"].nunique() if not recs.empty and "item_name" in recs.columns else 0
+    total_recs = len(recs) if not recs.empty else 0
+
+    emotions = emotion_counts(_data_version())
+    n_emotions = sum(1 for key, value in emotions.items() if key != "none" and value)
+
+    hero = "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Machu_Picchu%2C_Peru.jpg/1280px-Machu_Picchu%2C_Peru.jpg"
+    st.markdown(
+        f"""
+        <div class="hero" style="background-image: linear-gradient(90deg, rgba(12,24,48,0.72), rgba(12,24,48,0.28)), url('{hero}');">
+          <h1>Sistema de Recomendación Turística</h1>
+          <h2>Cusco - Machu Picchu</h2>
+          <p>Recomendaciones turísticas personalizadas mediante filtrado colaborativo y análisis de emociones sobre comentarios reales.</p>
+          <div class="pills">
+            <span class="pill">Datos reales</span>
+            <span class="pill">Reddit · Twitter</span>
+          </div>
+        </div>
+        <div class="metric-row">
+          <div class="metric"><b>{total_comments:,}</b><span>Comentarios analizados<br>Reddit y Twitter</span></div>
+          <div class="metric"><b>{total_users:,}</b><span>Usuarios identificados<br>Perfiles con texto real</span></div>
+          <div class="metric"><b>{total_places}</b><span>Destinos evaluados<br>Catálogo de Cusco</span></div>
+          <div class="metric"><b>{total_recs}</b><span>Recomendaciones generadas<br>Personalizadas</span></div>
+          <div class="metric"><b>{n_emotions}</b><span>Emociones detectadas<br>Felicidad, sorpresa, cansancio…</span></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    metadata = place_metadata()
+    tag_labels = {
+        "historical": "Historia",
+        "cultural": "Cultura",
+        "hiking": "Aventura",
+        "trekking": "Trekking",
+        "outdoor": "Naturaleza",
+        "panoramic_views": "Paisajes",
+        "adventure": "Aventura",
+        "museums": "Cultura",
+        "short_walks": "Paseo",
+        "relaxation": "Calma",
+    }
+    cards_html = ""
+    if not recs.empty and "item_name" in recs.columns:
+        grouped = (
+            recs.groupby("item_name", as_index=False)
+            .agg(base_score=("base_score", "mean"), contextual_score=("contextual_score", "mean"),
+                 context_adjustment=("context_adjustment", "mean"))
+            .sort_values("contextual_score", ascending=False)
+            .head(4)
+        )
+        pieces = []
+        for rank, row in enumerate(grouped.itertuples(index=False), start=1):
+            info = metadata.get(row.item_name, {})
+            labels = []
+            for tag in str(info.get("tags", "")).split(","):
+                label = tag_labels.get(tag.strip())
+                if label and label not in labels:
+                    labels.append(label)
+            tags = "".join(f'<span class="tag">{html.escape(label)}</span>' for label in labels[:2])
+            pieces.append(
+                f"""
+                <div class="place">
+                  <div class="body">
+                    <h4>{rank}. {html.escape(str(row.item_name))}</h4>
+                    {tags}
+                    <p class="score">{row.contextual_score:.2f} / 5</p>
+                    <p>Score base {row.base_score:.2f}<br>Ajuste {row.context_adjustment:+.2f}</p>
+                  </div>
+                </div>
+                """
+            )
+        cards_html = "".join(pieces)
+
+    st.markdown("<div class='panel'><h3>Recomendaciones destacadas</h3>", unsafe_allow_html=True)
+    st.markdown(f"<div class='cards'>{cards_html}</div></div>", unsafe_allow_html=True)
+    if st.button("Ver todas", on_click=go_to_recommendations):
+        pass
 
 # ============================================================================
 # 2️⃣ RECOMENDACIÓN POR USUARIO
 # ============================================================================
-elif page == "2️⃣ Recomendación por Usuario":
-    st.header("👤 Recomendación por Usuario")
-    st.markdown("---")
-    
-    if data['contextual_recommendations'].empty and data['recommendations'].empty:
-        st.warning("⚠️ No hay recomendaciones disponibles. Ejecuta primero el pipeline de recomendaciones.")
-        st.info("Ejecuta: `python pandas_contextual_recommendation_engine.py`")
+elif page == "recomendaciones":
+    import html
+    from modules.places.place_catalog import place_metadata
+
+    page_banner(
+        "Recomendación por usuario",
+        "Lugares que esta persona todavía no mencionó, a partir de comentarios reales de Reddit y Twitter.",
+    )
+    recs = data["contextual_recommendations"]
+    interactions = data["interactions"]
+    if recs.empty:
+        st.info("No hay recomendaciones contextuales. Genera el archivo con py -3 pandas_contextual_recommendation_engine.py")
     else:
-        # Usar recomendaciones contextuales si están disponibles
-        df_rec = data['contextual_recommendations'] if not data['contextual_recommendations'].empty else data['recommendations']
-        
-        # Selección de usuario
-        if 'user_id' in df_rec.columns:
-            unique_users = sorted(df_rec['user_id'].unique())
-            selected_user = st.selectbox("👤 Seleccionar usuario:", unique_users, key="user_select")
-            
-            user_recs = df_rec[df_rec['user_id'] == selected_user].copy()
-            
-            if not user_recs.empty:
-                st.markdown(f"### 📋 Recomendaciones para: **{selected_user}**")
-                
-                # Métricas del usuario
-                col1, col2, col3 = st.columns(3)
-                with col1:
-                    st.metric("Total Recomendaciones", len(user_recs))
-                with col2:
-                    if 'contextual_score' in user_recs.columns:
-                        avg_score = user_recs['contextual_score'].mean()
-                        st.metric("Score Promedio", f"{avg_score:.2f}")
-                    elif 'score' in user_recs.columns:
-                        avg_score = user_recs['score'].mean()
-                        st.metric("Score Promedio", f"{avg_score:.2f}")
-                with col3:
-                    if 'user_emotion' in user_recs.columns:
-                        emotion = user_recs['user_emotion'].iloc[0] if user_recs['user_emotion'].notna().any() else "N/A"
-                        st.metric("Emoción Detectada", emotion.title() if emotion != "N/A" else "N/A")
-                
-                st.markdown("---")
-                
-                # Explicación de Collaborative Filtering
-                st.subheader("🤝 ¿Cómo funciona Collaborative Filtering?")
-                st.info("""
-                **El sistema identifica usuarios similares** basándose en sus preferencias compartidas. 
-                Si el usuario A y el usuario B valoraron positivamente los mismos lugares, se consideran similares.
-                
-                **Métodos de similitud utilizados:**
-                - **Pearson**: Correlación entre ratings
-                - **Cosine**: Similitud de vectores de ratings
-                - **Euclidean**: Distancia euclidiana
-                - **Manhattan**: Distancia de Manhattan
-                """)
-                
-                # Tabla de recomendaciones detallada
-                st.subheader("📊 Recomendaciones Personalizadas")
-                
-                # Preparar datos para mostrar
-                display_data = []
-                for idx, row in user_recs.iterrows():
-                    rec = {
-                        'Lugar Recomendado': row.get('item_name', row.get('item_id', 'N/A')),
-                        'Score Base (CF)': f"{row.get('base_score', row.get('score', 0)):.2f}",
-                        'Score Contextual': f"{row.get('contextual_score', row.get('base_score', row.get('score', 0))):.2f}",
-                        'Ajuste': f"{row.get('context_adjustment', 0):+.2f}",
-                        'Método CF': row.get('method', 'N/A')
-                    }
-                    
-                    # Razones
-                    reasons = row.get('context_reasons', [])
-                    if isinstance(reasons, str):
-                        reasons = [reasons] if reasons else []
-                    rec['Razones'] = '; '.join(reasons) if reasons else 'Basado en CF'
-                    
-                    # Advertencias
-                    warnings = row.get('context_warnings', [])
-                    if isinstance(warnings, str):
-                        warnings = [warnings] if warnings else []
-                    rec['Advertencias'] = '⚠️ ' + '; '.join(warnings) if warnings else '✅ Sin advertencias'
-                    
-                    # Emoción
-                    if 'user_emotion' in row and pd.notna(row['user_emotion']):
-                        rec['Emoción Considerada'] = row['user_emotion'].title()
-                    
-                    display_data.append(rec)
-                
-                df_display = pd.DataFrame(display_data)
-                st.dataframe(df_display, use_container_width=True, hide_index=True)
-                
-                # Gráfico comparativo
-                st.subheader("📈 Comparación: Score Base vs Score Contextual")
-                if 'base_score' in user_recs.columns and 'contextual_score' in user_recs.columns:
-                    fig = go.Figure()
-                    
-                    fig.add_trace(go.Bar(
-                        name='Score Base (CF)',
-                        x=user_recs['item_name'].fillna(user_recs['item_id']),
-                        y=user_recs['base_score'],
-                        marker_color='lightblue'
-                    ))
-                    
-                    fig.add_trace(go.Bar(
-                        name='Score Contextual',
-                        x=user_recs['item_name'].fillna(user_recs['item_id']),
-                        y=user_recs['contextual_score'],
-                        marker_color='darkblue'
-                    ))
-                    
-                    fig.update_layout(
-                        title="Ajuste de Scores por Contexto",
-                        xaxis_title="Lugar",
-                        yaxis_title="Score",
-                        barmode='group',
-                        height=400
-                    )
-                    st.plotly_chart(fig, use_container_width=True)
-                
-                # Ejemplo de explicación
-                st.markdown("---")
-                st.subheader("💡 Ejemplo de Explicación")
-                if len(user_recs) > 0:
-                    example_rec = user_recs.iloc[0]
-                    example_place = example_rec.get('item_name', example_rec.get('item_id', 'Lugar'))
-                    example_base = example_rec.get('base_score', 0)
-                    example_context = example_rec.get('contextual_score', example_base)
-                    
-                    st.success(f"""
-                    **Ejemplo:** Al usuario se le recomienda **{example_place}** porque:
-                    - Otros turistas similares lo valoraron bien (Score CF: {example_base:.2f})
-                    - El clima está adecuado, lo que aumenta el puntaje contextual a {example_context:.2f}
-                    - Las condiciones actuales favorecen esta actividad
-                    """)
+        users = sorted(recs["user_id"].dropna().astype(str).unique())
+        selected = st.selectbox("Usuario", users, key="user_select")
+        user_recs = recs[recs["user_id"].astype(str) == selected].sort_values(
+            "contextual_score", ascending=False
+        )
+        mentioned = []
+        if not interactions.empty and "user_id" in interactions.columns:
+            mentioned = sorted(
+                interactions.loc[interactions["user_id"].astype(str) == selected, "item_id"]
+                .dropna()
+                .astype(str)
+                .unique()
+            )
+        emotion_key = ""
+        if "user_emotion" in user_recs.columns and user_recs["user_emotion"].notna().any():
+            emotion_key = str(user_recs["user_emotion"].dropna().iloc[0])
+        emotion_label = EMOTION_LABELS.get(emotion_key, emotion_key or "Sin emoción clara")
+        avg = float(user_recs["contextual_score"].mean()) if not user_recs.empty else 0.0
+        metric_cards([
+            (len(user_recs), "Recomendaciones", "Lugares que aún no nombró"),
+            (f"{avg:.2f}", "Score promedio", "Escala de votos, de 1 a 5"),
+            (emotion_label, "Emoción del texto", "Diccionario sobre sus comentarios"),
+            (len(mentioned), "Lugares ya mencionados", "Quedan fuera de la lista"),
+        ])
+        if mentioned:
+            tags = " ".join(f'<span class="tag">{html.escape(place)}</span>' for place in mentioned)
+            st.markdown(
+                f'<div class="panel"><h3>Ya habló de estos lugares</h3><p>{tags}</p></div>',
+                unsafe_allow_html=True,
+            )
+
+        metadata = place_metadata()
+        pieces = []
+        for rank, row in enumerate(user_recs.itertuples(index=False), start=1):
+            name = str(getattr(row, "item_name", "") or getattr(row, "item_id", ""))
+            info = metadata.get(name, {})
+            labels = []
+            for tag in str(info.get("tags", "")).split(","):
+                label = TAG_LABELS.get(tag.strip())
+                if label and label not in labels:
+                    labels.append(label)
+            tags = "".join(f'<span class="tag">{html.escape(label)}</span>' for label in labels[:2])
+            base = float(getattr(row, "base_score", 0) or 0)
+            final = float(getattr(row, "contextual_score", 0) or 0)
+            adjust = float(getattr(row, "context_adjustment", 0) or 0)
+            pieces.append(
+                f"""
+                <div class="place">
+                  <div class="body">
+                    <h4>{rank}. {html.escape(name)}</h4>
+                    {tags}
+                    <p class="score">{final:.2f} / 5</p>
+                    <p>Score base {base:.2f}<br>Ajuste {adjust:+.2f}</p>
+                  </div>
+                </div>
+                """
+            )
+        st.markdown(
+            f'<div class="panel" style="margin-top:12px"><h3>Destinos sugeridos</h3><div class="cards">{"".join(pieces)}</div></div>',
+            unsafe_allow_html=True,
+        )
+
+        top = user_recs.iloc[0]
+        reason = _cell_text(top.get("context_reasons"))
+        for key, label in EMOTION_LABELS.items():
+            reason = reason.replace(f"({key})", f"({label})")
+        if reason:
+            st.markdown(
+                f"""
+                <div class="panel" style="margin-top:12px">
+                  <h3>{html.escape(str(top.get("item_name", "")))}</h3>
+                  <p>{html.escape(reason)}</p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
 # ============================================================================
 # 3️⃣ ANÁLISIS DE EMOCIONES
 # ============================================================================
-elif page == "3️⃣ Análisis de Emociones":
-    st.header("📈 Análisis de Emociones")
-    st.markdown("---")
-    
-    # Explicación inicial
-    st.subheader("😊 ¿Qué emociones detecta el sistema?")
-    st.markdown("""
-    El sistema detecta **5 emociones principales** en los textos de los usuarios:
-    - 😊 **Felicidad**: Usuario está contento y con energía
-    - 😰 **Estrés**: Usuario está ansioso o preocupado
-    - 😴 **Cansancio**: Usuario está agotado o fatigado
-    - 😲 **Sorpresa**: Usuario está impresionado o asombrado
-    - 😞 **Decepción**: Usuario está desilusionado o frustrado
-    """)
-    
-    st.markdown("---")
-    
-    # Cuadro para ingresar texto
-    st.subheader("🔍 Analizar Emoción en Texto")
-    
-    text_input = st.text_area(
-        "Ingresa un texto para analizar emociones:",
-        placeholder="Ejemplo: 'Machu Picchu fue hermoso pero estoy agotado después de caminar todo el día. Necesito descansar.'",
-        height=100,
-        key="emotion_text"
+elif page == "emociones":
+    page_banner(
+        "Análisis de emociones",
+        "Felicidad, sorpresa, cansancio, decepción y estrés en los comentarios reales.",
     )
-    
-    if text_input:
-        # Analizar emoción
-        emotion_result = analyze_emotions(text_input)
-        
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            st.subheader("🎯 Emoción Dominante")
-            dominant = emotion_result.get('dominant_emotion', 'N/A')
-            confidence = emotion_result.get('confidence', 0.0)
-            
-            if dominant:
-                # Emoji según emoción
-                emoji_map = {
-                    'happiness': '😊',
-                    'stress': '😰',
-                    'tiredness': '😴',
-                    'surprise': '😲',
-                    'disappointment': '😞'
-                }
-                emoji = emoji_map.get(dominant, '😐')
-                
-                st.success(f"{emoji} **{dominant.upper()}**")
-                st.metric("Confianza", f"{confidence:.1%}")
-                
-                # Reglas de recomendación
-                rules = get_emotion_recommendation_rules(dominant)
-                st.info(f"""
-                **Recomendación basada en emoción:**
-                {rules.get('description', 'N/A')}
-                
-                **Actividades preferidas:** {', '.join(rules.get('preferred_activities', []))}
-                **Actividades a evitar:** {', '.join(rules.get('avoid_activities', [])) if rules.get('avoid_activities') else 'Ninguna'}
-                """)
-            else:
-                st.info("No se detectó una emoción dominante clara")
-        
-        with col2:
-            st.subheader("📊 Distribución de Emociones")
-            emotion_scores = emotion_result.get('emotion_scores', {})
-            
-            if emotion_scores and any(v > 0 for v in emotion_scores.values()):
-                # Filtrar emociones con score > 0
-                filtered_emotions = {k: v for k, v in emotion_scores.items() if v > 0}
-                
-                if filtered_emotions:
-                    df_emotions = pd.DataFrame([
-                        {'Emoción': k.title(), 'Score': v} 
-                        for k, v in filtered_emotions.items()
-                    ])
-                    
-                    # Gráfico de barras
-                    fig = px.bar(
-                        df_emotions,
-                        x='Emoción',
-                        y='Score',
-                        title="Scores de Emociones Detectadas",
-                        color='Score',
-                        color_continuous_scale='RdYlGn'
-                    )
-                    fig.update_layout(height=300)
-                    st.plotly_chart(fig, use_container_width=True)
-                else:
-                    st.info("No se detectaron emociones significativas")
-            else:
-                st.info("Ingresa un texto para analizar")
-    
-    st.markdown("---")
-    
-    # Ejemplo de explicación
-    st.subheader("💡 Ejemplo de Explicación")
-    st.success("""
-    **Ejemplo:** Si un turista escribe *"Machu Picchu fue hermoso pero estoy agotado después de caminar todo el día"*, 
-    el sistema detecta **cansancio** y automáticamente le recomienda:
-    - ✅ Tours cortos y accesibles
-    - ✅ Museos y templos (bajo techo)
-    - ✅ Miradores con fácil acceso
-    - ❌ Evita trekkings largos o actividades físicas intensas
-    """)
-    
-    # Análisis del dataset completo
-    if not data['users_events'].empty:
-        st.markdown("---")
-        st.subheader("📊 Emociones en el Dataset Completo")
-        
-        # Analizar muestra de textos
-        text_col = None
-        for col in ['text', 'comment', 'review', 'content']:
-            if col in data['users_events'].columns:
-                text_col = col
-                break
-        
-        if text_col:
-            sample_size = st.slider("Tamaño de muestra para análisis:", 10, 100, 50, key="emotion_sample")
-            
-            if st.button("Analizar Muestra", key="analyze_sample"):
-                with st.spinner("Analizando emociones en el dataset..."):
-                    sample_texts = data['users_events'][text_col].dropna().head(sample_size).astype(str).tolist()
-                    
-                    if sample_texts:
-                        from collections import Counter
-                        emotions_list = [analyze_emotions(str(text)) for text in sample_texts]
-                        dominant_emotions = [e.get('dominant_emotion') for e in emotions_list if e.get('dominant_emotion')]
-                        
-                        if dominant_emotions:
-                            emotion_counts = Counter(dominant_emotions)
-                            
-                            df_emotion_dist = pd.DataFrame([
-                                {'Emoción': k.title(), 'Frecuencia': v, 'Porcentaje': (v/len(dominant_emotions))*100}
-                                for k, v in emotion_counts.items()
-                            ])
-                            
-                            col1, col2 = st.columns(2)
-                            
-                            with col1:
-                                fig = px.pie(
-                                    df_emotion_dist,
-                                    values='Frecuencia',
-                                    names='Emoción',
-                                    title="Distribución de Emociones en el Dataset"
-                                )
-                                st.plotly_chart(fig, use_container_width=True)
-                            
-                            with col2:
-                                st.dataframe(df_emotion_dist, use_container_width=True, hide_index=True)
+    counts = emotion_counts(_data_version())
+    total = sum(counts.values())
+    detected = {key: value for key, value in counts.items() if key != "none" and value}
+    metric_cards([
+        (f"{counts.get(key, 0):,}", EMOTION_LABELS[key], "Comentarios")
+        for key in ("happiness", "surprise", "tiredness", "disappointment", "stress", "none")
+    ], columns=3)
 
-# ============================================================================
-# 4️⃣ CONTEXTO METEOROLÓGICO
-# ============================================================================
-elif page == "4️⃣ Contexto Meteorológico":
-    st.header("🌤️ Contexto Meteorológico (Clima en Tiempo Real)")
-    st.markdown("---")
-    
-    # Explicación
-    st.subheader("🌍 ¿Cómo el clima modifica las recomendaciones?")
-    st.info("""
-    El sistema consulta el clima actual y ajusta las recomendaciones en tiempo real:
-    - **Lluvia** → Evita actividades al aire libre, recomienda museos/templos
-    - **Calor extremo** → Evita caminatas largas, recomienda actividades temprano o bajo techo
-    - **Viento fuerte** → Evita áreas expuestas
-    - **Temperatura baja** → Recomienda actividades bajo techo o baños termales
-    """)
-    
-    st.markdown("---")
-    
-    # Selección de ubicación
-    st.subheader("📍 Consultar Clima")
-    
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        location_option = st.radio(
-            "Ubicación:",
-            ["Cusco", "Machu Picchu", "Personalizada"],
-            key="location_radio"
-        )
-        
-        if location_option == "Cusco":
-            lat, lon = -13.5319, -71.9675
-            st.info("📍 Cusco: -13.5319, -71.9675")
-        elif location_option == "Machu Picchu":
-            lat, lon = -13.1631, -72.5450
-            st.info("📍 Machu Picchu: -13.1631, -72.5450")
-        else:
-            lat = st.number_input("Latitud:", value=-13.5319, format="%.4f", key="custom_lat")
-            lon = st.number_input("Longitud:", value=-71.9675, format="%.4f", key="custom_lon")
-    
-    with col2:
-        st.write("")  # Espacio
-        if st.button("🌤️ Obtener Información del Clima", key="get_weather"):
-            with st.spinner("Consultando datos meteorológicos..."):
-                weather_context = get_weather_context(lat, lon)
-                
-                if weather_context.get('has_weather'):
-                    st.success("✅ Datos meteorológicos obtenidos")
-                    
-                    # Métricas del clima
-                    col1, col2, col3, col4 = st.columns(4)
-                    
-                    with col1:
-                        temp = weather_context.get('temperature', 0)
-                        st.metric("🌡️ Temperatura", f"{temp:.1f}°C")
-                    
-                    with col2:
-                        humidity = weather_context.get('humidity', 0)
-                        st.metric("💧 Humedad", f"{humidity}%")
-                    
-                    with col3:
-                        wind = weather_context.get('wind_speed', 0)
-                        st.metric("💨 Viento", f"{wind:.1f} m/s")
-                    
-                    with col4:
-                        suitable = weather_context.get('weather_suitable', True)
-                        st.metric("✅ Adecuado para actividades al aire libre", 
-                                 "✅ Sí" if suitable else "❌ No")
-                    
-                    # Descripción del clima
-                    st.subheader("📋 Estado del Clima")
-                    weather_main = weather_context.get('weather_main', 'N/A')
-                    weather_desc = weather_context.get('weather_description', 'N/A')
-                    
-                    st.info(f"**{weather_main.upper()}**: {weather_desc}")
-                    
-                    # Recomendaciones basadas en clima
-                    recommendations = weather_context.get('recommendations', [])
-                    if recommendations:
-                        st.subheader("💡 Recomendaciones Basadas en el Clima")
-                        for rec in recommendations:
-                            priority = rec.get('priority', 'medium')
-                            if priority == 'high':
-                                st.warning(f"⚠️ **{rec.get('type', 'Clima')}**: {rec.get('message', 'N/A')}")
-                            else:
-                                st.info(f"ℹ️ **{rec.get('type', 'Clima')}**: {rec.get('message', 'N/A')}")
-                            
-                            if rec.get('suggested_activities'):
-                                st.write(f"   Actividades sugeridas: {', '.join(rec['suggested_activities'])}")
-                else:
-                    st.warning("No se pudieron obtener datos meteorológicos. Verifica tu API key de OpenWeather.")
-    
-    st.markdown("---")
-    
-    # Ejemplo de explicación
-    st.subheader("💡 Ejemplo de Explicación")
-    st.success("""
-    **Ejemplo:** Si está lloviendo en Machu Picchu, el sistema:
-    - ❌ **Descarta** Wayna Picchu (trekking al aire libre)
-    - ❌ **Descarta** Caminatas largas
-    - ✅ **Recomienda** Museos (Museo de Arte Precolombino)
-    - ✅ **Recomienda** Templos (Templo del Sol, Catedral de Cusco)
-    - ✅ **Recomienda** Baños termales (Aguas Calientes)
-    
-    Un lugar puede tener **score alto en Collaborative Filtering**, pero si el clima no es favorable, 
-    el sistema lo ajusta o lo descarta para proteger la experiencia del turista.
-    """)
+    st.markdown('<div class="panel"><h3>Emociones detectadas</h3>', unsafe_allow_html=True)
+    if detected:
+        fig = go.Figure(go.Pie(
+            labels=[EMOTION_LABELS.get(key, key) for key in detected],
+            values=list(detected.values()),
+            hole=0.62,
+            marker_colors=["#f5b942", "#7c6cf0", "#5aa7e8", "#e06b6b", "#e08a4f"][:len(detected)],
+        ))
+        fig.update_layout(height=300, margin=dict(l=8, r=8, t=8, b=8), showlegend=True)
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+    else:
+        st.info("Ningún comentario activa el diccionario.")
+    st.caption(f"{counts.get('none', 0):,} de {total:,} comentarios quedan fuera del gráfico.")
+    st.markdown("</div>", unsafe_allow_html=True)
 
 # ============================================================================
 # 5️⃣ ESTADÍSTICAS GENERALES
 # ============================================================================
-elif page == "5️⃣ Estadísticas Generales":
-    st.header("📊 Estadísticas Generales del Sistema")
-    st.markdown("---")
-    
-    # Métricas principales
-    col1, col2, col3, col4 = st.columns(4)
-    
-    with col1:
-        total_comments = len(data['users_events']) if not data['users_events'].empty else 0
-        st.metric("💬 Comentarios Procesados", f"{total_comments:,}")
-    
-    with col2:
-        total_users = data['users_events']['user_id'].nunique() if not data['users_events'].empty else 0
-        st.metric("👥 Usuarios Detectados", f"{total_users:,}")
-    
-    with col3:
-        total_places = data['recommendations']['item_id'].nunique() if not data['recommendations'].empty else 0
-        st.metric("📍 Lugares Recomendados", f"{total_places:,}")
-    
-    with col4:
-        total_events = len(data['events']) if not data['events'].empty else 0
-        st.metric("🎉 Eventos Disponibles", f"{total_events:,}")
-    
-    st.markdown("---")
-    
-    # Top 10 lugares más visitados
-    st.subheader("🏆 Top 10 Lugares Más Recomendados")
-    if not data['recommendations'].empty:
-        top_places = data['recommendations']['item_id'].value_counts().head(10)
-        
-        fig = px.bar(
-            x=top_places.values,
-            y=top_places.index,
-            orientation='h',
-            title="Lugares Más Recomendados",
-            labels={'x': 'Número de Recomendaciones', 'y': 'Lugar'},
-            color=top_places.values,
-            color_continuous_scale='Blues'
+elif page == "estadisticas":
+    page_banner(
+        "Estadísticas generales",
+        "Conteos de comentarios, menciones de lugares y similitud entre quienes recibieron una recomendación.",
+    )
+    comments = data["users_events"]
+    interactions = data["interactions"]
+    recs = data["contextual_recommendations"]
+    total_comments = len(comments) if not comments.empty else 0
+    reddit = int((comments["source"].astype(str).str.lower() == "reddit").sum()) if not comments.empty and "source" in comments.columns else 0
+    twitter = int((comments["source"].astype(str).str.lower() == "twitter").sum()) if not comments.empty and "source" in comments.columns else 0
+    n_places = interactions["item_id"].nunique() if not interactions.empty else 0
+    n_recs = len(recs) if not recs.empty else 0
+    one_place = 0
+    multi_place = 0
+    if not interactions.empty:
+        per_user = interactions.groupby("user_id")["item_id"].nunique()
+        one_place = int((per_user == 1).sum())
+        multi_place = int((per_user >= 2).sum())
+    metric_cards([
+        (f"{total_comments:,}", "Comentarios", f"Reddit {reddit:,} · Twitter {twitter:,}"),
+        (f"{len(interactions):,}" if not interactions.empty else "0", "Menciones de lugar", "Un texto puede nombrar varios"),
+        (n_places, "Lugares del catálogo", "Nombrados en los textos"),
+        (n_recs, "Recomendaciones", f"{multi_place} usuarios con 2 lugares o más"),
+    ])
+
+    st.markdown('<div class="panel"><h3>Menciones por lugar</h3>', unsafe_allow_html=True)
+    if interactions.empty:
+        st.info("No hay interacciones usuario-lugar.")
+    else:
+        mention_counts = interactions.groupby("item_id").size().sort_values(ascending=False)
+        fig = go.Figure(go.Bar(
+            x=mention_counts.values,
+            y=mention_counts.index.astype(str),
+            orientation="h",
+            marker_color="#3b4cca",
+        ))
+        fig.update_layout(
+            height=420,
+            margin=dict(l=8, r=8, t=8, b=8),
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            xaxis_title="Menciones en comentarios",
+            yaxis=dict(autorange="reversed"),
         )
-        fig.update_layout(height=400)
-        st.plotly_chart(fig, use_container_width=True)
-        
-        # Tabla
-        df_top = pd.DataFrame({
-            'Lugar': top_places.index,
-            'Recomendaciones': top_places.values
-        })
-        st.dataframe(df_top, use_container_width=True, hide_index=True)
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+        st.caption(f"{one_place:,} usuarios nombraron un solo lugar.")
+    st.markdown("</div>", unsafe_allow_html=True)
+
+    st.markdown('<div class="panel" style="margin-top:12px"><h3>Similitud entre usuarios con recomendación</h3>', unsafe_allow_html=True)
+    similarity = None
+    if not recs.empty and not interactions.empty:
+        user_ids = recs["user_id"].dropna().astype(str).unique().tolist()
+        subset = interactions[interactions["user_id"].astype(str).isin(user_ids)]
+        if subset["user_id"].nunique() >= 2:
+            pivot = subset.pivot_table(index="user_id", columns="item_id", values="rating", aggfunc="mean").fillna(0.0)
+            matrix = pivot.to_numpy(dtype=float)
+            norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+            norms[norms == 0] = 1.0
+            values = (matrix @ matrix.T) / (norms @ norms.T)
+            similarity = pd.DataFrame(values, index=pivot.index.astype(str), columns=pivot.index.astype(str))
+    if similarity is None:
+        st.info("Hacen falta al menos dos usuarios con lugares en común para calcular la similitud.")
     else:
-        st.info("No hay datos de recomendaciones disponibles")
-    
-    st.markdown("---")
-    
-    # Top 5 emociones predominantes
-    st.subheader("😊 Top 5 Emociones Predominantes")
-    if not data['users_events'].empty:
-        # Buscar columna de texto
-        text_col = None
-        for col in ['text', 'comment', 'review', 'content']:
-            if col in data['users_events'].columns:
-                text_col = col
-                break
-        
-        if text_col:
-            sample_size = st.slider("Tamaño de muestra:", 20, 200, 100, key="stats_emotion_sample")
-            
-            if st.button("Analizar Emociones", key="analyze_emotions_stats"):
-                with st.spinner("Analizando emociones..."):
-                    sample_texts = data['users_events'][text_col].dropna().head(sample_size).astype(str).tolist()
-                    
-                    if sample_texts:
-                        from collections import Counter
-                        emotions_list = [analyze_emotions(str(text)) for text in sample_texts]
-                        dominant_emotions = [e.get('dominant_emotion') for e in emotions_list if e.get('dominant_emotion')]
-                        
-                        if dominant_emotions:
-                            emotion_counts = Counter(dominant_emotions)
-                            top_emotions = emotion_counts.most_common(5)
-                            
-                            df_top_emotions = pd.DataFrame([
-                                {'Emoción': k.title(), 'Frecuencia': v, 'Porcentaje': (v/len(dominant_emotions))*100}
-                                for k, v in top_emotions
-                            ])
-                            
-                            col1, col2 = st.columns(2)
-                            
-                            with col1:
-                                fig = px.pie(
-                                    df_top_emotions,
-                                    values='Frecuencia',
-                                    names='Emoción',
-                                    title="Distribución de Emociones"
-                                )
-                                st.plotly_chart(fig, use_container_width=True)
-                            
-                            with col2:
-                                st.dataframe(df_top_emotions, use_container_width=True, hide_index=True)
-                            
-                            st.success(f"""
-                            **Insight:** La mayoría de turistas presenta emociones de **{top_emotions[0][0].title()}** 
-                            y **{top_emotions[1][0].title() if len(top_emotions) > 1 else 'N/A'}**, 
-                            lo cual genera recomendaciones de aventura y experiencias únicas.
-                            """)
-        else:
-            st.info("No se encontró columna de texto para análisis de emociones")
-    else:
-        st.info("No hay datos de usuarios disponibles")
-    
-    st.markdown("---")
-    
-    # Mapa de calor de similitud (simulado)
-    st.subheader("🔥 Mapa de Calor de Similitud entre Usuarios")
-    st.info("""
-    Este gráfico muestra la similitud entre usuarios basada en Collaborative Filtering.
-    Colores más intensos indican mayor similitud entre usuarios.
-    """)
-    
-    if not data['recommendations'].empty and 'user_id' in data['recommendations'].columns:
-        # Crear matriz de similitud simulada basada en usuarios que comparten recomendaciones
-        users = data['recommendations']['user_id'].unique()[:10]  # Primeros 10 usuarios
-        
-        if len(users) > 1:
-            # Simular matriz de similitud
-            similarity_matrix = np.random.rand(len(users), len(users))
-            # Hacer simétrica
-            similarity_matrix = (similarity_matrix + similarity_matrix.T) / 2
-            # Diagonal = 1
-            np.fill_diagonal(similarity_matrix, 1.0)
-            
-            fig = px.imshow(
-                similarity_matrix,
-                labels=dict(x="Usuario", y="Usuario", color="Similitud"),
-                x=users,
-                y=users,
-                color_continuous_scale='RdYlBu_r',
-                title="Matriz de Similitud entre Usuarios (CF)"
-            )
-            fig.update_layout(height=500)
-            st.plotly_chart(fig, use_container_width=True)
-            
-            st.caption("💡 Nota: Esta es una visualización de ejemplo. En producción, la similitud se calcula usando Collaborative Filtering.")
-        else:
-            st.info("Se necesitan al menos 2 usuarios para mostrar el mapa de calor")
-    else:
-        st.info("No hay datos suficientes para generar el mapa de calor")
-    
-    st.markdown("---")
-    
-    # Distribución de métodos
-    if not data['recommendations'].empty and 'method' in data['recommendations'].columns:
-        st.subheader("📈 Distribución por Método de Similitud")
-        method_counts = data['recommendations']['method'].value_counts()
-        
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            fig = px.pie(
-                values=method_counts.values,
-                names=method_counts.index,
-                title="Recomendaciones por Método de CF"
-            )
-            st.plotly_chart(fig, use_container_width=True)
-        
-        with col2:
-            st.dataframe(
-                pd.DataFrame({
-                    'Método': method_counts.index,
-                    'Recomendaciones': method_counts.values
-                }),
-                use_container_width=True,
-                hide_index=True
-            )
+        fig = go.Figure(go.Heatmap(
+            z=similarity.values,
+            x=similarity.columns.tolist(),
+            y=similarity.index.tolist(),
+            colorscale="Blues",
+            zmin=0,
+            zmax=1,
+            hovertemplate="%{y} · %{x}: %{z:.2f}<extra></extra>",
+        ))
+        fig.update_layout(
+            height=max(360, 28 * len(similarity)),
+            margin=dict(l=8, r=8, t=8, b=8),
+            paper_bgcolor="rgba(0,0,0,0)",
+        )
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+        st.caption("Coseno calculado con las notas de los lugares que cada usuario mencionó.")
+    st.markdown("</div>", unsafe_allow_html=True)
 
 # ============================================================================
 # 6️⃣ EXPLORACIÓN DE DATOS
 # ============================================================================
-elif page == "6️⃣ Exploración de Datos":
-    st.header("🔍 Exploración de Datos")
-    st.markdown("---")
-    
-    # Explicación
-    st.subheader("📚 ¿Qué muestra esta vista?")
-    st.info("""
-    Esta vista permite explorar el **dataset unificado** que combina todos los datos recolectados:
-    - Comentarios de múltiples fuentes (TripAdvisor, Reddit, Twitter)
-    - Eventos (Meetup, Eventbrite)
-    - Análisis de emociones
-    - Información de contexto
-    
-    **¿Por qué es importante?**
-    - Transparencia: Permite auditar cada recomendación
-    - Debugging: Identificar problemas en los datos
-    - Análisis: Entender el comportamiento del sistema
-    """)
-    
-    st.markdown("---")
-    
-    # Selección de dataset
-    dataset_option = st.selectbox(
-        "📊 Seleccionar dataset:",
-        ["Recomendaciones Contextuales", "Recomendaciones Base", "Usuarios/Eventos", "Eventos"],
-        key="dataset_select"
+elif page == "datos":
+    page_banner(
+        "Exploración de datos",
+        "Comentarios de Reddit y Twitter, menciones de lugares y recomendaciones contextuales.",
     )
-    
-    if dataset_option == "Recomendaciones Contextuales":
-        df = data['contextual_recommendations']
-    elif dataset_option == "Recomendaciones Base":
-        df = data['recommendations']
-    elif dataset_option == "Usuarios/Eventos":
-        df = data['users_events']
+    comments = data["users_events"]
+    interactions = data["interactions"]
+    recs = data["contextual_recommendations"]
+    options = {
+        "Comentarios reales": comments,
+        "Interacciones usuario-lugar": interactions,
+        "Recomendaciones contextuales": recs,
+    }
+    choice = st.selectbox("Conjunto", list(options.keys()), key="dataset_choice")
+    frame = options[choice]
+    if frame.empty:
+        st.info("Este conjunto está vacío.")
     else:
-        df = data['events']
-    
-    if df.empty:
-        st.warning(f"⚠️ No hay datos disponibles para {dataset_option}")
-    else:
-        st.subheader(f"📋 Dataset: {dataset_option}")
-        st.write(f"**Filas**: {len(df):,} | **Columnas**: {len(df.columns)}")
-        
-        # Filtros
-        st.markdown("---")
-        st.subheader("🔍 Filtros")
-        
-        filter_cols = st.columns(4)
-        
-        with filter_cols[0]:
-            if 'user_id' in df.columns:
-                selected_users = st.multiselect("👤 Usuario:", df['user_id'].unique(), key="filter_user")
-            else:
-                selected_users = []
-        
-        with filter_cols[1]:
-            if 'item_id' in df.columns:
-                selected_items = st.multiselect("📍 Lugar:", df['item_id'].unique()[:20], key="filter_item")
-            else:
-                selected_items = []
-        
-        with filter_cols[2]:
-            if 'sentiment' in df.columns:
-                selected_sentiments = st.multiselect("😊 Sentimiento:", df['sentiment'].unique(), key="filter_sentiment")
-            else:
-                selected_sentiments = []
-        
-        with filter_cols[3]:
-            if 'method' in df.columns:
-                selected_methods = st.multiselect("🔬 Método:", df['method'].unique(), key="filter_method")
-            else:
-                selected_methods = []
-        
-        # Aplicar filtros
-        df_filtered = df.copy()
-        
-        if selected_users:
-            df_filtered = df_filtered[df_filtered['user_id'].isin(selected_users)]
-        
-        if selected_items:
-            df_filtered = df_filtered[df_filtered['item_id'].isin(selected_items)]
-        
-        if selected_sentiments:
-            df_filtered = df_filtered[df_filtered['sentiment'].isin(selected_sentiments)]
-        
-        if selected_methods:
-            df_filtered = df_filtered[df_filtered['method'].isin(selected_methods)]
-        
-        # Mostrar datos
-        st.markdown("---")
-        st.subheader("📊 Datos Filtrados")
-        st.dataframe(df_filtered, use_container_width=True, height=400)
-        
-        # Descargar datos
-        st.markdown("---")
-        csv = df_filtered.to_csv(index=False).encode('utf-8')
-        st.download_button(
-            label="📥 Descargar CSV",
-            data=csv,
-            file_name=f"{dataset_option.lower().replace(' ', '_')}_filtrado.csv",
-            mime="text/csv",
-            key="download_csv"
-        )
-        
-        # Estadísticas del dataset filtrado
-        st.markdown("---")
-        st.subheader("📈 Estadísticas del Dataset Filtrado")
-        
-        col1, col2, col3 = st.columns(3)
-        
-        with col1:
-            st.metric("Filas Filtradas", len(df_filtered))
-        
-        with col2:
-            if 'score' in df_filtered.columns or 'contextual_score' in df_filtered.columns:
-                score_col = 'contextual_score' if 'contextual_score' in df_filtered.columns else 'score'
-                avg_score = df_filtered[score_col].mean()
-                st.metric("Score Promedio", f"{avg_score:.2f}")
-        
-        with col3:
-            if 'user_id' in df_filtered.columns:
-                unique_users = df_filtered['user_id'].nunique()
-                st.metric("Usuarios Únicos", unique_users)
+        view = frame.copy().dropna(axis=1, how="all")
+        if choice == "Comentarios reales" and "item_id" in view.columns:
+            view = view.rename(columns={"item_id": "id_comentario"})
+        filters = st.columns(3)
+        with filters[0]:
+            user_query = st.text_input("Usuario contiene", key="filter_user")
+        with filters[1]:
+            text_query = st.text_input("Texto contiene", key="filter_text")
+        with filters[2]:
+            place_options = []
+            place_column = None
+            if choice == "Interacciones usuario-lugar" and "item_id" in view.columns:
+                place_column = "item_id"
+                place_options = sorted(view["item_id"].dropna().astype(str).unique())
+            elif choice == "Recomendaciones contextuales" and "item_name" in view.columns:
+                place_column = "item_name"
+                place_options = sorted(view["item_name"].dropna().astype(str).unique())
+            selected_place = st.selectbox("Lugar", ["Todos"] + place_options, key="filter_place") if place_options else "Todos"
+        if "source" in view.columns:
+            sources = ["Todas"] + sorted(view["source"].dropna().astype(str).unique())
+            selected_source = st.selectbox("Fuente", sources, key="filter_source")
+        else:
+            selected_source = "Todas"
+        if "sentiment" in view.columns:
+            sentiments = ["Todos"] + sorted(view["sentiment"].dropna().astype(str).unique())
+            selected_sentiment = st.selectbox("Sentimiento", sentiments, key="filter_sentiment")
+        else:
+            selected_sentiment = "Todos"
 
-# Footer
-st.markdown("---")
-st.markdown(
-    """
-    <div style='text-align: center; color: gray;'>
-    Sistema de Recomendación Turística Cusco-Machu Picchu | 
-    Powered by Collaborative Filtering, Emotion Analysis & Context Awareness
-    </div>
-    """,
-    unsafe_allow_html=True
-)
+        filtered = view
+        if user_query and "user_id" in filtered.columns:
+            filtered = filtered[filtered["user_id"].astype(str).str.contains(user_query, case=False, na=False)]
+        if text_query and "text" in filtered.columns:
+            filtered = filtered[filtered["text"].astype(str).str.contains(text_query, case=False, na=False)]
+        if selected_place != "Todos" and place_column:
+            filtered = filtered[filtered[place_column].astype(str) == selected_place]
+        if selected_source != "Todas" and "source" in filtered.columns:
+            filtered = filtered[filtered["source"].astype(str) == selected_source]
+        if selected_sentiment != "Todos" and "sentiment" in filtered.columns:
+            filtered = filtered[filtered["sentiment"].astype(str) == selected_sentiment]
+
+        if choice == "Comentarios reales":
+            third_value = filtered["source"].nunique() if "source" in filtered.columns else "—"
+            third_label = "Fuentes"
+            third_hint = "Reddit y Twitter"
+        elif "item_name" in filtered.columns:
+            third_value = filtered["item_name"].nunique()
+            third_label = "Lugares"
+            third_hint = "Nombre del catálogo"
+        elif "item_id" in filtered.columns:
+            third_value = filtered["item_id"].nunique()
+            third_label = "Lugares"
+            third_hint = "Nombre del catálogo"
+        else:
+            third_value = "—"
+            third_label = "Lugares"
+            third_hint = "Sin columna de lugar"
+        metric_cards([
+            (f"{len(filtered):,}", "Filas del filtro", choice),
+            (filtered["user_id"].nunique() if "user_id" in filtered.columns else "—", "Usuarios", "Dentro del filtro"),
+            (third_value, third_label, third_hint),
+        ], columns=3)
+        visible = {
+            "Comentarios reales": ["user_id", "source", "text", "sentiment", "created_at"],
+            "Interacciones usuario-lugar": ["user_id", "item_id", "rating", "text", "source", "sentiment"],
+            "Recomendaciones contextuales": [
+                "user_id", "item_name", "base_score", "contextual_score",
+                "context_adjustment", "user_emotion", "context_reasons",
+            ],
+        }
+        labels = {
+            "user_id": "usuario",
+            "source": "fuente",
+            "text": "texto",
+            "sentiment": "sentimiento",
+            "created_at": "fecha",
+            "item_id": "lugar",
+            "item_name": "lugar",
+            "rating": "nota",
+            "base_score": "score base",
+            "contextual_score": "score final",
+            "context_adjustment": "ajuste",
+            "user_emotion": "emoción",
+            "context_reasons": "motivo",
+        }
+        columns = [column for column in visible.get(choice, []) if column in filtered.columns]
+        shown_frame = filtered[columns].rename(columns=labels)
+        preview = shown_frame.head(40).copy()
+        if "texto" in preview.columns:
+            preview["texto"] = preview["texto"].astype(str).str.slice(0, 180)
+        shown = len(preview)
+        total_rows = len(shown_frame)
+        st.markdown(
+            f'<div class="panel"><h3>Datos reales ({shown:,} de {total_rows:,})</h3>',
+            unsafe_allow_html=True,
+        )
+        st.dataframe(preview, use_container_width=True, hide_index=True)
+        st.markdown("</div>", unsafe_allow_html=True)
+        st.download_button(
+            "Descargar filtro",
+            shown_frame.to_csv(index=False).encode("utf-8"),
+            file_name="filtro_datos_reales.csv",
+            mime="text/csv",
+        )
+
+# ============================================================================
+# 7️⃣ METODOLOGÍA
+# ============================================================================
+elif page == "metodologia":
+    import html
+    from modules.places.place_catalog import PLACE_CATALOG
+
+    comments = data["users_events"]
+    interactions = data["interactions"]
+    recs = data["contextual_recommendations"]
+    multi = 0
+    if not interactions.empty:
+        multi = int((interactions.groupby("user_id")["item_id"].nunique() >= 2).sum())
+    page_banner(
+        "Metodología",
+        "Reddit y Twitter, lugares leídos del texto, filtrado colaborativo y ajuste por emoción.",
+    )
+    metric_cards([
+        (f"{len(comments):,}" if not comments.empty else "0", "Comentarios", "Reddit y Twitter"),
+        (f"{len(interactions):,}" if not interactions.empty else "0", "Interacciones", f"{len(PLACE_CATALOG)} lugares en el catálogo"),
+        (multi, "Usuarios comparables", "Nombraron 2 lugares o más"),
+        (len(recs) if not recs.empty else 0, "Recomendaciones", "Coseno, sin ítems inventados"),
+    ])
+    steps = [
+        ("1. Recolección", "Se guardan comentarios de Reddit y Twitter. TripAdvisor no aportó reseñas y los eventos de Meetup y Eventbrite estaban simulados, así que no entran."),
+        ("2. Lugar", "Un comentario pasa a la matriz solo si nombra un lugar del catálogo de Cusco. El ítem es ese nombre, no el identificador del comentario."),
+        ("3. Nota", "La nota sale de los votos del texto, en una escala logarítmica de 1 a 5. No hay estrellas de hotel ni de tour."),
+        ("4. Emoción", "Un diccionario en español e inglés marca felicidad, sorpresa, cansancio, decepción o estrés. La mayoría de textos no activa ninguna palabra."),
+        ("5. Filtrado", "La similitud es coseno entre usuarios que comparten al menos un lugar. Se recomienda un destino que la persona todavía no mencionó."),
+    ]
+    blocks = []
+    for title, body in steps:
+        blocks.append(f'<div class="panel"><h3>{html.escape(title)}</h3><p>{html.escape(body)}</p></div>')
+    st.markdown(f'<div class="cards" style="grid-template-columns: repeat(3, minmax(0, 1fr));">{"".join(blocks)}</div>', unsafe_allow_html=True)

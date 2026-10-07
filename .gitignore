@@ -19,9 +19,13 @@ derby.log
 
 # Variables de entorno y tokens
 .env
+.env.*
+!.env.example
 *.key
 *.secret
 *.token
+setup_tokens.py
+.streamlit/secrets.toml
 
 # IDEs
 .vscode/

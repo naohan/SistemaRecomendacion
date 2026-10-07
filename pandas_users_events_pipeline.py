@@ -441,12 +441,14 @@ def main():
     print("\nEsta versión usa pandas en lugar de Spark para evitar problemas de configuración.")
     
     try:
-        # Recolectar datos de todas las fuentes
-        tripadvisor_reviews = collect_tripadvisor_data()
+        # TripAdvisor, Meetup y Eventbrite solo devolvían filas simuladas.
+        # El dataset queda con Reddit y Twitter.
+        print("\nFuentes activas: Reddit y Twitter")
         reddit_data = collect_reddit_data()
         twitter_data = collect_twitter_data()
-        meetup_events = collect_meetup_data()
-        eventbrite_events = collect_eventbrite_data()
+        tripadvisor_reviews = []
+        meetup_events = []
+        eventbrite_events = []
         
         # Crear dataset unificado
         df_unified = create_unified_dataset_pandas(

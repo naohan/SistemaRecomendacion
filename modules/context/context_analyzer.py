@@ -113,6 +113,8 @@ def get_weather_context(lat: float, lon: float, api_key: Optional[str] = None) -
             'weather_main': weather_main,
             'weather_description': weather_desc,
             'temperature': temp,
+            'humidity': data.get('main', {}).get('humidity'),
+            'pressure': data.get('main', {}).get('pressure'),
             'wind_speed': wind_speed,
             'weather_suitable': suitable_outdoor,
             'recommendations': recommendations,
@@ -316,12 +318,14 @@ def analyze_context_for_recommendation(
             context_analysis['score_adjustment'] -= 1.0
             context_analysis['reasons'].append(f'No recomendado para estado emocional ({user_emotion})')
     
-    # Verificar rating/popularidad
-    rating = item_info.get('rating', 0)
-    if rating >= 4.5:
+    # Verificar rating/popularidad solo cuando el lugar trae una nota real
+    rating = item_info.get('rating', None)
+    if not isinstance(rating, (int, float)) or rating != rating:
+        rating = None
+    if rating is not None and rating >= 4.5:
         context_analysis['score_adjustment'] += 0.3
         context_analysis['reasons'].append('Lugar altamente valorado')
-    elif rating < 3.0:
+    elif rating is not None and rating < 3.0:
         context_analysis['score_adjustment'] -= 0.5
         context_analysis['warnings'].append('Rating bajo - verificar reseñas recientes')
     
