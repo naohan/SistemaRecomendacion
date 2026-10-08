@@ -24,7 +24,7 @@ derby.log
 *.key
 *.secret
 *.token
-setup_tokens.py
+
 .streamlit/secrets.toml
 
 # IDEs
